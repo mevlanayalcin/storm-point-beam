@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STORM POINT: THE LAST BEAM — Interactive 3D Maritime Game</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23090d16'/><path d='M16 4l4 6h-8l4-6zm-3 7h6l2 17h-10l2-17z' fill='%23d4a853'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="./assets/index-Dk5rh81L.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BeWXg5LT.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Title Overlay -->
+  <div id="title-screen" class="overlay visible">
+    <div class="title-card">
+      <div class="kicker">CHROMA AWARDS SEASON 2 · INTERACTIVE 3D GAME</div>
+      <h1 class="main-title">STORM POINT</h1>
+      <div class="subtitle-serif">THE LAST BEAM</div>
+      <div class="gold-rule"></div>
+      <p class="story-lead">
+        A violent geomagnetic solar storm has silenced every GPS satellite and digital compass across the North Atlantic.
+        Only your decommissioned brass Fresnel lighthouse stands between lost vessels and the black granite reefs.
+      </p>
+      <div class="controls-grid">
+        <div class="ctrl-item"><span class="key">MOUSE / A D</span><span>Sweep Fresnel Beam</span></div>
+        <div class="ctrl-item"><span class="key">HOLD SPACE</span><span>Pump Kerosene Burner</span></div>
+        <div class="ctrl-item"><span class="key">TAP W</span><span>Wind Brass Clockwork</span></div>
+        <div class="ctrl-item"><span class="key">PRESS F</span><span>Pulse Foghorn Sonar</span></div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-start-campaign" class="btn-primary">BEGIN THE WATCH</button>
+        <button id="btn-start-endless" class="btn-secondary">ENDLESS GALE</button>
+      </div>
+      <div class="credits-foot">BUILT WITH THREE.JS WEBGL · VOICED &amp; SCORED WITH ELEVENLABS</div>
+    </div>
+  </div>
+
+  <!-- In-Game Minimalist Brass Marine HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-panel hud-watch">
+        <div class="label">WATCH STATUS</div>
+        <div id="hud-watch-name" class="value-serif">Watch I · First Blackout</div>
+        <div class="sub-metrics">
+          <span>GUIDED <strong id="hud-saved">0 / 3</strong></span>
+          <span class="dot">·</span>
+          <span>SCORE <strong id="hud-score">0</strong></span>
+        </div>
+      </div>
+
+      <div class="hud-panel hud-compass">
+        <div class="label">BEAM BEARING</div>
+        <div id="hud-bearing" class="value-mono">000° N</div>
+        <div id="hud-storm-state" class="storm-pill">GEOMAGNETIC GALE</div>
+      </div>
+
+      <div class="hud-panel hud-integrity">
+        <div class="label">COASTAL SIGNALS</div>
+        <div id="hud-lives" class="signal-lamps">
+          <span class="lamp on"></span>
+          <span class="lamp on"></span>
+          <span class="lamp on"></span>
+        </div>
+        <div class="top-actions">
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio">AUDIO ON</button>
+          <button id="btn-help" class="icon-btn" title="Controls">?</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ship Lock-On Telemetry (center-top subtle bar) -->
+    <div id="lock-banner" class="lock-banner hidden">
+      <span class="lock-dot"></span>
+      <span id="lock-text">LOCKED · TRAWLER BOREALIS — STEERING TO CHANNEL</span>
+    </div>
+
+    <!-- Radio Subtitle Strip (100% English accessibility + mute support) -->
+    <div id="radio-box" class="radio-box hidden">
+      <div id="radio-speaker" class="radio-speaker">HENRIK · LANTERN ROOM</div>
+      <div id="radio-text" class="radio-text"></div>
+    </div>
+
+    <!-- Bottom Brass Instrument Controls -->
+    <div class="hud-bottom">
+      <div class="gauge-card">
+        <div class="gauge-head">
+          <span class="label">KEROSENE BURNER</span>
+          <span id="val-fuel" class="value-mono">100%</span>
+        </div>
+        <div class="bar-track"><div id="bar-fuel" class="bar-fill fuel"></div></div>
+        <button id="btn-fuel" class="action-btn">PUMP FUEL <span class="kbd">SPACE</span></button>
+      </div>
+
+      <div class="gauge-card">
+        <div class="gauge-head">
+          <span class="label">BRASS CLOCKWORK</span>
+          <span id="val-gear" class="value-mono">100%</span>
+        </div>
+        <div class="bar-track"><div id="bar-gear" class="bar-fill gear"></div></div>
+        <button id="btn-gear" class="action-btn">WIND WEIGHTS <span class="kbd">W</span></button>
+      </div>
+
+      <div class="gauge-card">
+        <div class="gauge-head">
+          <span class="label">FOGHORN SONAR</span>
+          <span id="val-horn" class="value-mono">READY</span>
+        </div>
+        <div class="bar-track"><div id="bar-horn" class="bar-fill horn"></div></div>
+        <button id="btn-horn" class="action-btn">SOUND HORN <span class="kbd">F</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch Cleared / Victory / Game Over Modal -->
+  <div id="end-screen" class="overlay hidden">
+    <div class="title-card end-card">
+      <div id="end-kicker" class="kicker">DAWN OVER STORM POINT</div>
+      <h2 id="end-title" class="main-title end-title">HARBOR SAFE</h2>
+      <div class="gold-rule"></div>
+      <p id="end-desc" class="story-lead"></p>
+      <div class="end-stats">
+        <div class="stat"><div class="label">VESSELS GUIDED</div><div id="stat-saved" class="stat-val">0</div></div>
+        <div class="stat"><div class="label">WATCHES HELD</div><div id="stat-watches" class="stat-val">3</div></div>
+        <div class="stat"><div class="label">FINAL SCORE</div><div id="stat-score" class="stat-val">0</div></div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-restart" class="btn-primary">TAKE THE WATCH AGAIN</button>
+        <button id="btn-menu" class="btn-secondary">MAIN TITLE</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
