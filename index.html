@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>STORM POINT: THE LAST BEAM — Interactive 3D Maritime Game</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23090d16'/><path d='M16 4l4 6h-8l4-6zm-3 7h6l2 17h-10l2-17z' fill='%23d4a853'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-Dk5rh81L.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BeWXg5LT.css">
+  <script type="module" crossorigin src="./assets/index-B4wctV4b.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D1xVUEiZ.css">
 </head>
 <body>
   <canvas id="game-canvas"></canvas>
@@ -26,15 +26,16 @@
         Only your decommissioned brass Fresnel lighthouse stands between lost vessels and the black granite reefs.
       </p>
       <div class="controls-grid">
-        <div class="ctrl-item"><span class="key">MOUSE / A D</span><span>Sweep Fresnel Beam</span></div>
-        <div class="ctrl-item"><span class="key">HOLD SPACE</span><span>Pump Kerosene Burner</span></div>
-        <div class="ctrl-item"><span class="key">TAP W</span><span>Wind Brass Clockwork</span></div>
-        <div class="ctrl-item"><span class="key">PRESS F</span><span>Pulse Foghorn Sonar</span></div>
+        <div class="ctrl-item"><span class="key">MOUSE · TOUCH · A D</span><span>Sweep the Fresnel beam</span></div>
+        <div class="ctrl-item"><span class="key">HOLD SPACE</span><span>Pump kerosene (beam turns at 25%)</span></div>
+        <div class="ctrl-item"><span class="key">TAP W</span><span>Wind the brass clockwork</span></div>
+        <div class="ctrl-item"><span class="key">PRESS F</span><span>Foghorn: find ships lost in squalls</span></div>
       </div>
       <div class="btn-row">
         <button id="btn-start-campaign" class="btn-primary">BEGIN THE WATCH</button>
         <button id="btn-start-endless" class="btn-secondary">ENDLESS GALE</button>
       </div>
+      <div id="title-best" class="title-best hidden"></div>
       <div class="credits-foot">BUILT WITH THREE.JS WEBGL · VOICED &amp; SCORED WITH ELEVENLABS</div>
     </div>
   </div>
@@ -49,6 +50,8 @@
           <span>GUIDED <strong id="hud-saved">0 / 3</strong></span>
           <span class="dot">·</span>
           <span>SCORE <strong id="hud-score">0</strong></span>
+          <span class="dot">·</span>
+          <span class="clock"><strong id="hud-clock">01:40</strong></span>
         </div>
       </div>
 
@@ -56,6 +59,7 @@
         <div class="label">BEAM BEARING</div>
         <div id="hud-bearing" class="value-mono">000° N</div>
         <div id="hud-storm-state" class="storm-pill">GEOMAGNETIC GALE</div>
+        <div id="hud-pump-tag" class="pump-tag hidden">AT THE PUMP · BEAM SLOWED</div>
       </div>
 
       <div class="hud-panel hud-integrity">
@@ -68,6 +72,7 @@
         <div class="top-actions">
           <button id="btn-mute" class="icon-btn" title="Toggle Audio">AUDIO ON</button>
           <button id="btn-help" class="icon-btn" title="Controls">?</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)">II</button>
         </div>
       </div>
     </div>
@@ -76,6 +81,25 @@
     <div id="lock-banner" class="lock-banner hidden">
       <span class="lock-dot"></span>
       <span id="lock-text">LOCKED · TRAWLER BOREALIS — STEERING TO CHANNEL</span>
+    </div>
+
+    <!-- Scripted dilemma: urgent radio intercept card -->
+    <div id="intercept-card" class="intercept-card hidden">
+      <div class="ic-head">RADIO INTERCEPT · TWO MAYDAYS · ONE BEAM</div>
+      <div class="ic-cols">
+        <div class="ic-col">
+          <div id="ic-west-bearing" class="ic-bearing">◀ WEST</div>
+          <div id="ic-west-name" class="ic-name"></div>
+          <div id="ic-west-stakes" class="ic-stakes"></div>
+        </div>
+        <div class="ic-vs">OR</div>
+        <div class="ic-col right">
+          <div id="ic-east-bearing" class="ic-bearing">EAST ▶</div>
+          <div id="ic-east-name" class="ic-name"></div>
+          <div id="ic-east-stakes" class="ic-stakes"></div>
+        </div>
+      </div>
+      <div id="ic-choice" class="ic-choice">WHICHEVER SHIP YOU LIGHT FIRST, YOU CHOOSE.</div>
     </div>
 
     <!-- Radio Subtitle Strip (100% English accessibility + mute support) -->
@@ -122,14 +146,49 @@
       <h2 id="end-title" class="main-title end-title">HARBOR SAFE</h2>
       <div class="gold-rule"></div>
       <p id="end-desc" class="story-lead"></p>
+      <div id="end-dilemma-wrap" class="end-dilemmas hidden">
+        <div class="label">THE CHOICES YOU MADE</div>
+        <ul id="end-dilemmas"></ul>
+      </div>
+      <div class="end-log-wrap">
+        <div class="label">SHIP'S LOG · STORM POINT LIGHT</div>
+        <ul id="end-log" class="end-log"></ul>
+      </div>
       <div class="end-stats">
         <div class="stat"><div class="label">VESSELS GUIDED</div><div id="stat-saved" class="stat-val">0</div></div>
         <div class="stat"><div class="label">WATCHES HELD</div><div id="stat-watches" class="stat-val">3</div></div>
         <div class="stat"><div class="label">FINAL SCORE</div><div id="stat-score" class="stat-val">0</div></div>
       </div>
+      <div id="end-breakdown" class="end-breakdown"></div>
+      <div id="end-best" class="title-best"></div>
       <div class="btn-row">
         <button id="btn-restart" class="btn-primary">TAKE THE WATCH AGAIN</button>
         <button id="btn-menu" class="btn-secondary">MAIN TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Between-watch ledger interlude -->
+  <div id="interlude-screen" class="overlay hidden">
+    <div class="title-card ledger-card">
+      <div id="il-kicker" class="kicker">LEDGER OF STORM POINT LIGHT</div>
+      <h2 id="il-title" class="main-title ledger-title">Watch II</h2>
+      <div class="gold-rule"></div>
+      <p id="il-body" class="ledger-body"></p>
+      <div class="ledger-bar"><div id="il-progress"></div></div>
+      <button id="il-skip" class="btn-secondary">CONTINUE · CLICK OR SPACE</button>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="title-card pause-card">
+      <div class="kicker">THE WATCH IS HELD</div>
+      <h2 class="main-title end-title">PAUSED</h2>
+      <div class="gold-rule"></div>
+      <div class="btn-row">
+        <button id="btn-resume" class="btn-primary">RESUME · P</button>
+        <button id="btn-pause-menu" class="btn-secondary">MAIN TITLE</button>
       </div>
     </div>
   </div>
