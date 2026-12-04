@@ -411,9 +411,8 @@ export function createTrawler(name) {
   flareOrb.position.set(0, 4.9, 0.3);
   group.add(flareOrb);
 
-  const flareLight = new THREE.PointLight(0xff9436, 6, 18, 1.8);
-  flareLight.position.copy(flareOrb.position);
-  group.add(flareLight);
+  // No per-ship PointLight: main.js drives two pooled flare lights that live in the
+  // scene permanently, so the light count never changes and shaders never recompile.
 
   // Golden lock-on guidance ring hovering around hull on water
   const lockRingMat = new THREE.MeshBasicMaterial({
@@ -441,9 +440,35 @@ export function createTrawler(name) {
   wake.position.set(0, 0.2, -6.5);
   group.add(wake);
 
+  // Cyan acoustic-reveal halo shown while the foghorn sonar has the ship painted
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0x7dd3fc,
+    transparent: true,
+    opacity: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const halo = new THREE.Mesh(new THREE.RingGeometry(4.3, 4.75, 40), haloMat);
+  halo.rotation.x = -Math.PI / 2;
+  halo.position.y = 0.4;
+  group.add(halo);
+
+  // Every hull material is transparent from birth so squall fading and sinking
+  // never flip material flags (and never trigger a program rebuild) mid-game.
+  const fadeMats = [];
+  group.traverse(o => {
+    if (!o.isMesh || o.material === lockRingMat || o.material === haloMat || o.material === flareMat) return;
+    if (!fadeMats.includes(o.material)) {
+      o.material.transparent = true;
+      o.material.userData.baseOpacity = o.material.opacity;
+      fadeMats.push(o.material);
+    }
+  });
+
   group.scale.setScalar(1.32);
 
-  return { group, flareOrb, flareMat, flareLight, lockRing, lockRingMat, name };
+  return { group, flareOrb, flareMat, lockRing, lockRingMat, halo, haloMat, fadeMats, name };
 }
 
 export function createReef(x, z, radius) {
