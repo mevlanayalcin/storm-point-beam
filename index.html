@@ -36,7 +36,7 @@
         <button id="btn-start-endless" class="btn-secondary">ENDLESS GALE</button>
       </div>
       <div id="title-best" class="title-best hidden"></div>
-      <div class="credits-foot">BUILT WITH THREE.JS WEBGL · VOICED &amp; SCORED WITH ELEVENLABS</div>
+      <div class="credits-foot">BUILT WITH THREE.JS WEBGL · 3D GLB ASSETS · VOICED &amp; SCORED WITH ELEVENLABS</div>
     </div>
   </div>
 
@@ -194,4 +194,49 @@
   </div>
 
 </body>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+(() => {
+  const loader = new GLTFLoader();
+  let trawlerTpl = null;
+  function normalizeAndMount(gltf, targetGroup, targetHeight, yOffset = 0) {
+    const m = gltf.scene.clone();
+    const box = new THREE.Box3().setFromObject(m);
+    const sz = box.getSize(new THREE.Vector3());
+    const sc = targetHeight / (sz.y || 1);
+    m.scale.setScalar(sc);
+    const ctr = box.getCenter(new THREE.Vector3()).multiplyScalar(sc);
+    m.position.set(-ctr.x, -box.min.y * sc + yOffset, -ctr.z);
+    targetGroup.add(m);
+    return m;
+  }
+  const waitWorld = setInterval(() => {
+    const w = window.__SPB_WORLD__;
+    if (!w) return;
+    clearInterval(waitWorld);
+    loader.load('./models/lighthouse.glb', gltf => {
+      normalizeAndMount(gltf, w.lighthouse.root, 11.0, 0);
+    }, undefined, () => {});
+  }, 150);
+  const pendingShips = [];
+  const attachTrawler = g => {
+    if (!trawlerTpl) { pendingShips.push(g); return; }
+    const m = trawlerTpl.clone();
+    g.add(m);
+  };
+  loader.load('./models/trawler.glb', gltf => {
+    const m = gltf.scene;
+    const box = new THREE.Box3().setFromObject(m);
+    const sz = box.getSize(new THREE.Vector3());
+    const sc = 7.2 / (Math.max(sz.x, sz.z) || 1);
+    m.scale.setScalar(sc);
+    const ctr = box.getCenter(new THREE.Vector3()).multiplyScalar(sc);
+    m.position.set(-ctr.x, -box.min.y * sc + 0.15, -ctr.z);
+    trawlerTpl = m;
+    while (pendingShips.length) attachTrawler(pendingShips.shift());
+  }, undefined, () => {});
+  window.__SPB_ON_SHIP__ = attachTrawler;
+})();
+</script>
 </html>
